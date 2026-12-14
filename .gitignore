@@ -184,8 +184,10 @@ tree.text
 
 # Local generated project bundles
 all_code.txt
+all_code_platform.txt
 tree.text
 bundle.py
+
 
 # Local runtime logs
 logs/
