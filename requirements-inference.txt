@@ -1,0 +1,1 @@
+geoai-dataset-curation[inference] @ git+https://github.com/mohamadrahdan/geoai-dataset-curation.git@1bc759b441cb55af8a729d2c04c60d63114e10f9
