@@ -1,4 +1,5 @@
 "Padena landslide segmentation model adapter"
+
 from pathlib import Path
 import numpy as np
 import torch
@@ -30,16 +31,14 @@ class PadenaModelAdapter(BaseModel):
             framework="pytorch",
             version=version,
             schema_version="v1",
-            artifact_uri=(
-                self._model_root / "model.pt"
-            ).as_uri(),
+            artifact_uri=(self._model_root / "model.pt").as_uri(),
         )
 
         super().__init__(metadata=metadata)
 
     def on_load(self) -> None:
         model, metadata, weights_hash = load_model_artifact(self._model_root)
-        expected_version = (f"padena_model_v{self.metadata.version}")
+        expected_version = f"padena_model_v{self.metadata.version}"
 
         if metadata.get("model_version") != expected_version:
             raise ValueError("Model version mismatch.")
@@ -91,11 +90,11 @@ class PadenaModelAdapter(BaseModel):
     def on_predict(self, x: ModelInput) -> ModelOutput:
         if self._model is None:
             raise RuntimeError("Model is not loaded.")
-        
+
         # 1. Validate input encoding
         if (x.extra or {}).get("input_encoding") != "scaled_reflectance":
             raise ValueError("Expected unnormalized scaled reflectance input.")
-        
+
         # 2. Normalize band names
         band_aliases = {
             "B02": "B2",
@@ -103,20 +102,15 @@ class PadenaModelAdapter(BaseModel):
             "B04": "B4",
             "B08": "B8",
         }
-        bands = tuple(
-            band_aliases.get(band, band)
-            for band in x.bands
-        )
+        bands = tuple(band_aliases.get(band, band) for band in x.bands)
         if bands != BAND_ORDER:
             raise ValueError("Unexpected input band order.")
-        
+
         # 3. Apply shared preprocessing
         processed = preprocess_image(x.data)
         if not np.isfinite(processed).all():
             raise ValueError("Non-finite preprocessed image.")
-        image = torch.from_numpy(
-            np.ascontiguousarray(processed)
-        ).unsqueeze(0)
+        image = torch.from_numpy(np.ascontiguousarray(processed)).unsqueeze(0)
 
         # 4. Execute model inference
         with torch.inference_mode():
@@ -139,7 +133,7 @@ class PadenaModelAdapter(BaseModel):
                 **self._artifact_provenance,
             },
         )
-    
+
     def on_release(self) -> None:
         self._model = None
         self._artifact_provenance = {}

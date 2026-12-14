@@ -1,4 +1,5 @@
 "Tests for the Padena model adapter"
+
 import hashlib
 import json
 from dataclasses import replace
@@ -21,9 +22,7 @@ def model_artifact(tmp_path):
     model.eval()
     weights_path = tmp_path / "model.pt"
     torch.save(model.state_dict(), weights_path)
-    weights_hash = hashlib.sha256(
-        weights_path.read_bytes()
-    ).hexdigest()
+    weights_hash = hashlib.sha256(weights_path.read_bytes()).hexdigest()
 
     metadata = {
         "model_version": "padena_model_v1.0.0",
@@ -88,9 +87,7 @@ def test_adapter_prediction(model_artifact, model_input):
         model_input.data.astype(np.float32) / 10000.0
     ).unsqueeze(0)
     with torch.inference_mode():
-        expected = torch.sigmoid(
-            reference_model(reference_input)
-        )[0].numpy()
+        expected = torch.sigmoid(reference_model(reference_input))[0].numpy()
 
     # Act
     actual = adapter.predict(model_input)
@@ -118,9 +115,7 @@ def test_adapter_prediction(model_artifact, model_input):
         "architecture": metadata["architecture"],
         "weights_sha256": metadata["weights_sha256"],
         "dataset_version": metadata["dataset_version"],
-        "dataset_manifest_sha256": metadata[
-            "dataset_manifest_sha256"
-        ],
+        "dataset_manifest_sha256": metadata["dataset_manifest_sha256"],
         "pair_catalog_id": metadata["pair_catalog_id"],
     }
 
