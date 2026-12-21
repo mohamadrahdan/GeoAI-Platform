@@ -31,6 +31,9 @@ class BaseConfig:
         self.POSTGRES_PORT = os.getenv("POSTGRES_PORT", "5432")
         self.POSTGRES_DB = os.getenv("POSTGRES_DB", "geoai")
         self.DATA_ROOT_RAW = os.getenv("DATA_ROOT", str(Path.cwd() / "data"))
+        # Padena model configuration
+        self.PADENA_MODEL_ROOT_RAW = os.getenv("PADENA_MODEL_ROOT")
+        self.PADENA_MODEL_VERSION = os.getenv("PADENA_MODEL_VERSION", "1.0.0")
 
     @property
     def DATABASE_URL(self) -> str:

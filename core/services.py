@@ -13,6 +13,46 @@ from core.data_manager.base import BaseDataManager
 from core.llm.engine import BaseLLMEngine, NullLLMEngine
 from core.models.registry import ModelRegistry
 from core.models.artifacts import LocalArtifactStore
+from core.models.metadata import ModelVersion
+
+
+def register_configured_models(
+    config: AppConfig,
+    registry: ModelRegistry,
+) -> None:
+    if config.padena_model_root is None:
+        return
+
+    model_root = config.padena_model_root
+
+    for filename in ("model.pt", "model.json"):
+        if not (model_root / filename).is_file():
+            raise FileNotFoundError(f"Missing model artifact: {model_root / filename}")
+
+    parts = config.padena_model_version.split(".")
+
+    if len(parts) != 3 or not all(
+        part.isascii() and part.isdecimal() for part in parts
+    ):
+        raise ValueError("Invalid Padena model version.")
+
+    version = ModelVersion(
+        major=int(parts[0]),
+        minor=int(parts[1]),
+        patch=int(parts[2]),
+    )
+    if str(version) != config.padena_model_version:
+        raise ValueError("Invalid Padena model version.")
+
+    from plugins.model_adapter.padena_model import PadenaModelAdapter
+
+    adapter = PadenaModelAdapter(
+        model_root=model_root,
+        version=version,
+    )
+
+    registry.register_model(adapter.metadata)
+    registry.add_version(adapter.metadata.name, version)
 
 
 @dataclass
@@ -49,6 +89,7 @@ class ServiceContainer:
         # Model registry
         artifact_store = LocalArtifactStore(root_dir=Path("artifacts"))
         model_registry = ModelRegistry(artifact_store=artifact_store)
+        register_configured_models(config, model_registry)
 
         logger.info("ServiceContainer initialized.")
         logger.info("Plugins discovered: %s", plugin_registry.list())
