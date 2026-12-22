@@ -10,6 +10,9 @@ from core.models.contracts import ModelInput, SpatialMetadata
 from core.models.metadata import ModelVersion
 from geoai_dataset_curation.baseline_model import SmallUNet
 from plugins.model_adapter.padena_model import PadenaModelAdapter
+from core.models.artifacts import LocalArtifactStore
+from core.models.registry import ModelRegistry
+from core.inference.providers import InMemoryModelProvider
 
 
 @pytest.fixture
@@ -214,3 +217,28 @@ def test_adapter_invalid_metadata(
     with pytest.raises(ValueError, match=message):
         adapter.load()
     assert not adapter.is_loaded
+
+
+def test_padena_registration_and_resolution(model_artifact, tmp_path):
+    # Arrange
+    model_root, _, _ = model_artifact
+    store = LocalArtifactStore(root_dir=tmp_path / "artifacts")
+    registry = ModelRegistry(artifact_store=store)
+    provider = InMemoryModelProvider(registry=registry)
+
+    adapter = PadenaModelAdapter(
+        model_root=model_root,
+        version=ModelVersion(1, 0, 0),
+    )
+
+    # Act
+    provider.register(adapter)
+    exact_version = registry.resolve_version("padena_model", "1.0.0")
+    latest_version = registry.resolve_version("padena_model", "latest")
+    resolved_model = provider.get("padena_model", str(exact_version))
+
+    # Assert
+    assert str(exact_version) == "1.0.0"
+    assert str(latest_version) == "1.0.0"
+    assert resolved_model is adapter
+    assert not resolved_model.is_loaded

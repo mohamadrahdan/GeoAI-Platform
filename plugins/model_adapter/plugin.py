@@ -1,15 +1,11 @@
 from __future__ import annotations
 import numpy as np
 from importlib import import_module
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from core.plugins.interface import BasePlugin
 from core.services import get_container
 from core.inference.engine import InferenceContext, InferenceEngine
-from core.inference.providers import InMemoryModelProvider
 from core.inference.schemas import InferenceRequest, VersionSpec
-
-# Module-level cache so provider/models can survive within the Python process
-_PROVIDER: Optional[InMemoryModelProvider] = None
 
 
 def _load_class(dotted_path: str):
@@ -56,15 +52,14 @@ class ModelAdapterPlugin(BasePlugin):
 
     def run(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         c = get_container()
-        global _PROVIDER
-        if _PROVIDER is None:
-            _PROVIDER = InMemoryModelProvider(registry=c.registry)
+        provider = c.model_provider
+
         # Optional: register model instance dynamically (useful for tests/local)
         model_class_path = payload.get("model_class")
         if model_class_path:
             ModelCls = _load_class(model_class_path)
             model_instance = ModelCls()
-            _PROVIDER.register(model_instance)
+            provider.register(model_instance)
         req_dict = payload.get("request")
         if not isinstance(req_dict, dict):
             raise ValueError("payload.request must be a dict")
@@ -86,7 +81,7 @@ class ModelAdapterPlugin(BasePlugin):
         )
         ctx = InferenceContext(
             registry=c.registry,
-            model_provider=_PROVIDER,
+            model_provider=provider,
             data_manager=c.data_manager,
             logger=c.logger,
         )
