@@ -14,11 +14,12 @@ from core.llm.engine import BaseLLMEngine, NullLLMEngine
 from core.models.registry import ModelRegistry
 from core.models.artifacts import LocalArtifactStore
 from core.models.metadata import ModelVersion
+from core.inference.providers import BaseModelProvider, InMemoryModelProvider
 
 
 def register_configured_models(
     config: AppConfig,
-    registry: ModelRegistry,
+    model_provider: BaseModelProvider,
 ) -> None:
     if config.padena_model_root is None:
         return
@@ -51,8 +52,9 @@ def register_configured_models(
         version=version,
     )
 
-    registry.register_model(adapter.metadata)
-    registry.add_version(adapter.metadata.name, version)
+    # registry.register_model(adapter.metadata)
+    # registry.add_version(adapter.metadata.name, version)
+    model_provider.register(adapter)
 
 
 @dataclass
@@ -72,6 +74,7 @@ class ServiceContainer:
     # llm_engin: Optional[object] = None
     llm_engine: BaseLLMEngine
     registry: ModelRegistry  # model registry
+    model_provider: BaseModelProvider
     plugin_registry: Optional[PluginRegistry] = None
 
     @classmethod
@@ -89,13 +92,16 @@ class ServiceContainer:
         # Model registry
         artifact_store = LocalArtifactStore(root_dir=Path("artifacts"))
         model_registry = ModelRegistry(artifact_store=artifact_store)
-        register_configured_models(config, model_registry)
+        model_provider = InMemoryModelProvider(registry=model_registry)
+
+        register_configured_models(config, model_provider)
 
         logger.info("ServiceContainer initialized.")
         logger.info("Plugins discovered: %s", plugin_registry.list())
         logger.info("DataManager initialized at %s", config.data_root)
 
         return cls(
+            model_provider=model_provider,
             config=config,
             logger=logger,
             plugin_registry=plugin_registry,
