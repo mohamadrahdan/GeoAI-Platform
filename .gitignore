@@ -191,3 +191,6 @@ bundle.py
 
 # Local runtime logs
 logs/
+
+# Local inference outputs
+/artifacts/inference/
