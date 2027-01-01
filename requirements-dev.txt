@@ -1,0 +1,10 @@
+# Code formatting and linting
+black==26.5.1
+flake8==7.3.0
+
+# Testing and coverage
+pytest==9.0.3
+pytest-cov==7.1.0
+
+# HTTP API testing
+httpx==0.29.0
