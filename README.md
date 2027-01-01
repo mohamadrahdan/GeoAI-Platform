@@ -4,9 +4,7 @@ GeoAI Platform is a modular foundation for building geospatial analysis and GeoA
 
 The project started from a practical question: how can geospatial data workflows, model execution, result tracking, and future visualisation be organised in a way that remains understandable as the system grows?
 
-Rather than building a single landslide-model application, the focus here is on the platform around future models: API boundaries, plugin execution, model contracts, storage, traceability, and reproducible local workflows.
-
-At its current stage, the repository includes a working backend, a PostGIS-backed persistence layer, a plugin system, a model inference pipeline, a reproducible demo, and an early React frontend workspace.
+The platform supports two local workflows. Start with the [synthetic demo](#reproducible-demo) to explore the API, or use the [Padena inference guide](docs/padena-inference.md) to run a trained U-Net on a real Sentinel-2 tile with separately supplied artifacts.
 
 ---
 
@@ -42,6 +40,7 @@ The current implementation includes:
 - Dataset, run, and result persistence through SQLAlchemy repositories and a Unit of Work pattern.
 - Middleware-based request logging, error handling, and basic request metrics.
 - A reproducible end-to-end demo using a synthetic payload and a lightweight `DummyModel`.
+- Padena inference through the local model adapter, the inference engine and HTTP, with optional pixel-level comparison.
 - An early React and TypeScript frontend workspace with a map-oriented interface foundation.
 - Automated checks through GitHub Actions for formatting, linting, and tests.
 
@@ -51,8 +50,8 @@ The current implementation includes:
 
 The current repository does not include:
 
-- A trained landslide-detection model.
-- Real Sentinel-2, GeoTIFF, COG, or large-raster inference.
+- Bundled Padena model weights or a Sentinel-2 dataset release.
+- Direct GeoTIFF uploads to the inference endpoint or automatic tiling of large scenes.
 - Cloud object storage such as S3 or MinIO.
 - Distributed or queue-based execution for long-running jobs.
 - User authentication or multi-tenant access control.
@@ -60,7 +59,7 @@ The current repository does not include:
 - A finished LLM-based reasoning feature.
 - A real geospatial benchmark or scientific validation dataset.
 
-The included `DummyModel` is intentionally simple. It validates the platform path, not model accuracy.
+The synthetic demo checks the execution path. The Padena comparison checks whether the same tile yields the same predictions across execution paths. Model accuracy requires a separate evaluation.
 
 ---
 
@@ -130,6 +129,14 @@ This structure is intended to make future model runs easier to inspect and debug
 
 ---
 
+## Padena inference
+
+The local client reads a four-band GeoTIFF and sends the pixel values and spatial metadata to `POST /inference` as JSON. The response includes a probability map, model version, provenance, trace ID and timings.
+
+On one 256 × 256 test tile, all 65,536 reconstructed float32 probabilities matched direct inference exactly. Spatial metadata and provenance also matched. See the [setup, verification commands and limitations](docs/padena-inference.md).
+
+---
+
 ## Reproducible demo
 
 The repository includes a small end-to-end demo that verifies the real platform path without requiring a GPU, external data services, or a trained model artifact.
@@ -157,10 +164,10 @@ with a synthetic three-band raster-like payload. It is not a satellite scene, tr
 
 ### Run the demo
 
-Create your local environment file first:
+If you already have a local `.env`, keep it. Otherwise create one from the template.
 
 ```bash
-cp .env.example .env
+[ -f .env ] || cp .env.example .env
 ```
 
 Then fill in the required values in `.env`:
@@ -185,7 +192,7 @@ python scripts/run_demo.py
 On Windows PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 After filling in the required values in `.env`:
@@ -371,12 +378,15 @@ docs/
   plugin-flow.md
   inference-lifecycle.md
   demo-pipeline.md
+  padena-inference.md
 
 frontend/
   React and TypeScript application workspace
 
 scripts/
   run_demo.py
+  run_padena_inference.py
+  run_padena_api_inference.py
   smoke_test.py
   smoke_plugin_inference.py
   smoke_unified_inference.py
@@ -393,7 +403,7 @@ tests/
 
 The repository includes tests around model contracts, inference execution, plugin integration, registry behaviour, lifecycle handling, metrics, and persistence.
 
-Run the test suite from the repository root:
+Install the [Python dependencies for testing](docs/padena-inference.md#install-dependencies) and run the suite from the repository root:
 
 ```bash
 pytest
@@ -425,6 +435,7 @@ For Windows PowerShell, the direct `docker compose` and `python` commands are us
 
 More detailed design notes are available in:
 
+- [Padena inference and verification](docs/padena-inference.md)
 - [Architecture overview](docs/architecture.md)
 - [Plugin execution flow](docs/plugin-flow.md)
 - [Inference lifecycle](docs/inference-lifecycle.md)
@@ -436,43 +447,13 @@ More detailed design notes are available in:
 
 ## Future direction
 
-The next major step is to connect the platform to a real GeoAI research workflow.
-
-A likely first use case is a landslide-detection model trained on Sentinel-based imagery for the Padena area in Isfahan, Iran. The model itself can be trained and evaluated separately in Kaggle, a cloud GPU environment, or research infrastructure.
-
-Once a model is ready, the platform is designed to support an integration path like this:
-
-```text
-Trained model artifact
-→ model metadata and version
-→ model adapter
-→ Model Registry
-→ InferenceEngine
-→ persisted result
-→ frontend visualisation
-```
-
-That future work will require additional components, including:
-
-- Raster and GeoTIFF input support.
-- Consistent preprocessing between training and inference.
-- Band-order and normalisation contracts.
-- Tiling for large satellite scenes.
-- Probability-mask postprocessing.
-- Vectorisation and geospatial result storage.
-- Map-based result exploration.
-
-The current project does not attempt to solve all of that yet. It establishes the structure that should make those next steps more deliberate and less invasive.
+The next milestone is an interactive Padena demo in the React frontend. Users should be able to select a tile, inspect the source image alongside the probability map and review model provenance. Large-scene tiling and geospatial result storage remain future work.
 
 ---
 
 ## Project status
 
-This repository represents an actively developed portfolio project.
-
-The core architecture, local Docker workflow, plugin execution model, model lifecycle foundation, persistence layer, reproducible demo, and frontend MVP have been implemented.
-
-The next stage is not to rebuild the platform from scratch, but to progressively connect it to real geospatial data, trained models, richer visualisation, and more production-oriented operational workflows.
+The backend supports local Padena inference with external artifacts. The synthetic demo remains available independently. The frontend is an early workspace and the Padena workflow has been verified locally through Python and HTTP.
 
 ## License
 
