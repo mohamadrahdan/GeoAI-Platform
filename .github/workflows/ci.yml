@@ -23,6 +23,9 @@ jobs:
         cache-dependency-path: |
           requirements.txt
           requirements-inference.txt
+          requirements-geo.txt
+          requirements-visualization.txt
+          requirements-dev.txt
 
     # The requirements.txt file is required to run it
     - name: Install dependencies
@@ -31,7 +34,9 @@ jobs:
         python -m pip install -r requirements.txt
         python -m pip install "torch==2.14.1+cpu" --index-url https://download.pytorch.org/whl/cpu
         python -m pip install -r requirements-inference.txt
-        python -m pip install flake8 black pytest pytest-cov
+        python -m pip install -r requirements-geo.txt
+        python -m pip install -r requirements-visualization.txt
+        python -m pip install -r requirements-dev.txt
         python -m pip check
 
     - name: Check format with Black
